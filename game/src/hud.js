@@ -1,6 +1,7 @@
-// The heads-up display: lap counter and clock top-left, race position top-right in
-// type you can read at a glance, item slot + speed bottom-right, minimap bottom-left
-// with every kart as a coloured dot, plus title / countdown / results overlays.
+// The heads-up display: lap counter and clock top-left, a live standings tower under
+// it (every kart, its gap to the leader, and the item it is holding), race position
+// top-right in type you can read at a glance, item slot + speed bottom-right, minimap
+// bottom-left with every kart as a coloured dot, plus title / countdown / results.
 import { TRACK, ITEMS } from './config.js';
 import { centreline, SAMPLES } from './track.js';
 import { formatTime, PHASE } from './state.js';
@@ -11,7 +12,7 @@ let minimapCtx = null;
 let mapBounds = null;
 
 export function initHud(callbacks) {
-  for (const id of ['lap', 'clock', 'best', 'position', 'item-slot', 'item-icon', 'item-name',
+  for (const id of ['lap', 'clock', 'best', 'position', 'standings', 'item-slot', 'item-icon', 'item-name',
     'speed', 'banner', 'title', 'results', 'results-body', 'results-head', 'countdown',
     'pause-veil', 'mute-btn', 'wrong-way']) {
     els[id] = $(id);
@@ -69,6 +70,28 @@ function drawMinimap(state) {
   }
 }
 
+let standingsHtml = '';
+function drawStandings(state) {
+  const ranked = [...state.karts].sort((a, b) => a.place - b.place);
+  const leader = ranked[0];
+  const live = state.phase === PHASE.RACING || state.phase === PHASE.FINISHED;
+  const html = ranked.map((kart) => {
+    const gap = !live || kart === leader
+      ? '—'
+      : `+${Math.max(0, (leader.progress - kart.progress) / 380).toFixed(1)}`;
+    const held = kart.item ? `<span class="held">${ITEMS[kart.item].icon}</span>` : '';
+    return `<li class="${kart.player ? 'you' : ''}">`
+      + `<span class="place">${ordinal(kart.place)}</span>`
+      + `<span class="dot" style="background:${kart.body}"></span>`
+      + `<span class="name">${kart.name}</span>${held}`
+      + `<span class="gap">${gap}</span></li>`;
+  }).join('');
+  if (html !== standingsHtml) {
+    standingsHtml = html;
+    els.standings.innerHTML = html;
+  }
+}
+
 export function updateHud(state) {
   const p = state.player;
   els.lap.textContent = `LAP ${Math.min(p.lap, TRACK.laps)}/${TRACK.laps}`;
@@ -87,6 +110,7 @@ export function updateHud(state) {
   }
   els['wrong-way'].classList.toggle('show',
     state.phase === PHASE.RACING && p.speed < -25);
+  drawStandings(state);
   drawMinimap(state);
 
   // Overlays by phase.

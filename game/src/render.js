@@ -1,7 +1,7 @@
 // Painting the night market: deep-teal ground, a lantern-lit asphalt ribbon with
 // red-and-cream kerbs, market stalls and trees, glowing item boxes, and eight little
 // karts with drivers, name tags, boost flames and bubble shields. All code, no assets.
-import { TRACK, VIEW, ITEMS } from './config.js';
+import { TRACK, VIEW, ITEMS, KART } from './config.js';
 import { centreline, lanterns, scenery, halfWidth, SAMPLES } from './track.js';
 
 export const camera = { x: 640, y: 900, zoom: VIEW.zoom };
@@ -196,6 +196,18 @@ function drawKart(ctx, kart, time) {
     ctx.beginPath();
     ctx.moveTo(0, -58); ctx.lineTo(-10, -72); ctx.lineTo(10, -72);
     ctx.closePath(); ctx.fill();
+    // Drift-charge arc: fills while you hold a drift, turns gold the moment the
+    // release mini-boost is banked — the mechanic teaches itself on screen.
+    if (kart.drifting) {
+      const charge = Math.min(1, kart.driftCharge / KART.driftChargeSeconds);
+      ctx.strokeStyle = charge >= 1 ? '#ffe066' : 'rgba(140,220,255,0.9)';
+      ctx.lineWidth = charge >= 1 ? 6 : 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, 47, -Math.PI / 2, -Math.PI / 2 + charge * Math.PI * 2);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
   }
   ctx.rotate(kart.angle);
 

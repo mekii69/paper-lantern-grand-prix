@@ -40,8 +40,10 @@ node serve.ts          # then open http://localhost:8080
 - Seven rival drivers with names, colours and temperaments: they brake for bends,
   drift, dodge ink slicks, use their items and rubber-band gently to keep it a race.
 - Four working items from six gift-box rows, weighted by race position.
-- Live HUD: lap counter, race clock, best lap, big position readout, speedometer,
-  item slot and a minimap with every kart as a coloured dot.
+- Live HUD: lap counter, race clock, best lap, a standings tower with every kart's
+  gap to the leader and the item it holds, big position readout, speedometer,
+  item slot and a minimap with every kart as a coloured dot. Holding a drift fills
+  a charge arc around your kart; gold means the release mini-boost is banked.
 - Countdown with beeps, lap/final-lap banners, wrong-way warning, skid marks, boost
   flames, shield bubbles, stun stars, confetti at the finish, full results table.
 - Procedural WebAudio: engine note that follows your speed, pickup chimes, boost

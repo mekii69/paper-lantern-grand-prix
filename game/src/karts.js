@@ -102,11 +102,30 @@ function trackProgress(state, kart, events) {
   }
 }
 
-/** Rival driver: aim up the road, brake for the bend ahead, use items, avoid slicks. */
+/** Rival driver: aim up the road, brake for the bend ahead, use items, avoid slicks,
+ *  and pick a passing lane instead of driving into the kart ahead — without this the
+ *  whole pack stacks into one overlapping clump on the first sweeper. */
 function aiInput(state, kart, dt) {
   const lookahead = 26 + Math.abs(kart.speed) * 0.11;
   const wobble = Math.sin(state.time * 0.7 + kart.aiWobble) * 22;
-  let target = pointAhead(kart.idx, Math.round(lookahead), kart.aiOffset + wobble);
+  let lane = kart.aiOffset + wobble;
+  let traffic = null;
+  for (const other of state.karts) {
+    if (other === kart) continue;
+    const dx = other.x - kart.x, dy = other.y - kart.y;
+    const ahead = dx * Math.cos(kart.angle) + dy * Math.sin(kart.angle);
+    const beside = -dx * Math.sin(kart.angle) + dy * Math.cos(kart.angle);
+    if (ahead > 8 && ahead < 150 && Math.abs(beside) < 58) {
+      if (!traffic || ahead < traffic.ahead) traffic = { ahead, beside };
+    }
+  }
+  if (traffic) {
+    // Swing to whichever side of the kart ahead has more road, and ease off while
+    // the pass is still being set up so rivals queue and overtake, not pile up.
+    const side = traffic.beside > 0 ? -1 : 1;
+    lane = Math.max(-58, Math.min(58, kart.lateral + side * 64));
+  }
+  let target = pointAhead(kart.idx, Math.round(lookahead), lane);
   // Steer around an ink slick sitting on the racing line.
   for (const slick of state.slicks) {
     const d2 = (slick.x - kart.x) ** 2 + (slick.y - kart.y) ** 2;
@@ -122,7 +141,9 @@ function aiInput(state, kart, dt) {
   const gap = state.player.progress - kart.progress;
   const band = Math.max(-0.035, Math.min(0.05, gap / 9000));
   const cornerSpeed = KART.topSpeed * kart.skill * (1 + band) * (1 - Math.min(0.52, bend * 0.85));
-  const throttle = kart.speed < cornerSpeed ? 1 : 0;
+  // In traffic, cap pace at the kart ahead until the passing lane opens up.
+  const trafficCap = traffic && traffic.ahead < 92 ? cornerSpeed * 0.86 : cornerSpeed;
+  const throttle = kart.speed < trafficCap ? 1 : 0;
   const brake = kart.speed > cornerSpeed + 95 ? 0.8 : 0;
   if (!kart.player && kart.item && state.time >= kart.aiUseAt) useItem(state, kart, state._events);
   return {
@@ -139,20 +160,31 @@ export function autopilotInput(state, kart) {
 
 function collideKarts(state) {
   const karts = state.karts;
-  for (let i = 0; i < karts.length; i++) {
-    for (let j = i + 1; j < karts.length; j++) {
-      const a = karts[i], b = karts[j];
-      const dx = b.x - a.x, dy = b.y - a.y;
-      const d2 = dx * dx + dy * dy;
-      const min = KART.radius * 1.72;
-      if (d2 > 0.01 && d2 < min * min) {
-        const d = Math.sqrt(d2), push = (min - d) / 2;
-        const nx = dx / d, ny = dy / d;
-        a.x -= nx * push; a.y -= ny * push;
-        b.x += nx * push; b.y += ny * push;
-        const bump = 46;
-        a.vx -= nx * bump; a.vy -= ny * bump;
-        b.vx += nx * bump; b.vy += ny * bump;
+  // Two separation passes: in a tight pack one pass leaves the middle kart still
+  // overlapping both neighbours, which reads on screen as karts driving through
+  // each other. The second pass settles the clump into distinct, touching karts.
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i < karts.length; i++) {
+      for (let j = i + 1; j < karts.length; j++) {
+        const a = karts[i], b = karts[j];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const d2 = dx * dx + dy * dy;
+        const min = KART.radius * 1.86;
+        if (d2 > 0.01 && d2 < min * min) {
+          const d = Math.sqrt(d2), push = (min - d) / 2;
+          const nx = dx / d, ny = dy / d;
+          a.x -= nx * push; a.y -= ny * push;
+          b.x += nx * push; b.y += ny * push;
+          if (pass === 0) {
+            // Trade a little momentum along the contact normal, so a rear-end
+            // shove slows the hitter and nudges the kart ahead instead of both
+            // bouncing apart at full speed.
+            const closing = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+            const bump = 34 + Math.max(0, closing) * 0.32;
+            a.vx -= nx * bump; a.vy -= ny * bump;
+            b.vx += nx * bump; b.vy += ny * bump;
+          }
+        }
       }
     }
   }
