@@ -1,7 +1,7 @@
 // Race state: the eight karts on the grid, the item boxes, slicks and firecrackers in
 // flight, and the clock. Pure data plus reset — behaviour lives in karts.js / items.js.
 import { RACERS, ITEM_ROWS, TRACK } from './config.js';
-import { pointAt, SAMPLES } from './track.js';
+import { pointAt, SAMPLES, lapLength } from './track.js';
 
 export const PHASE = { TITLE: 'title', COUNTDOWN: 'countdown', RACING: 'racing', FINISHED: 'finished' };
 
@@ -10,13 +10,13 @@ export function makeKart(spec, gridSlot) {
   // first lap has somebody to chase and somebody in the mirror.
   const row = Math.floor(gridSlot / 2);
   const col = gridSlot % 2 === 0 ? -42 : 42;
-  const back = (row + 1) * 74;
-  const spot = pointAt(-back / 5200, col);
+  const back = (row + 1) * 88;
+  const spot = pointAt(-back / lapLength, col);
   return {
     ...spec,
     x: spot.x, y: spot.y, angle: spot.angle,
     vx: 0, vy: 0, speed: 0,
-    idx: ((Math.round(-back / 5200 * SAMPLES) % SAMPLES) + SAMPLES) % SAMPLES,
+    idx: ((Math.round(-back / lapLength * SAMPLES) % SAMPLES) + SAMPLES) % SAMPLES,
     lateral: col, progress: -back, lap: 1, lapStart: 0, lastLap: null, bestLap: null,
     item: null, itemTimer: 0, boost: 0, shield: 0, stun: 0, spin: 0,
     drifting: false, driftCharge: 0, offTrack: false,

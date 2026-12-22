@@ -6,6 +6,7 @@ import { COUNTDOWN_SECONDS } from './config.js';
 import { pointAt, lapLength, SAMPLES } from './track.js';
 import { PHASE, resetRace, updatePlaces } from './state.js';
 import { stepRace } from './karts.js';
+import { useItem } from './items.js';
 import { camera, followCamera, burst } from './render.js';
 
 const STEP = 1 / 60;
@@ -37,26 +38,34 @@ export function stageShot(name, state) {
 
   if (name === 'race') {
     state.phase = PHASE.RACING;
-    run(state, 21);
+    state.player.aiOffset = 0;
+    state.player.aiWobble = 0;
+    // Drive the opening lap and a bit, firing items as they come, like a player would.
+    for (let i = 0; i < 60 * 27; i++) {
+      if (state.player.item && i % 150 === 0) useItem(state, state.player, []);
+      stepRace(state, null, STEP);
+    }
     if (!state.player.item) state.player.item = 'cracker';
     state.banner = state.player.lap >= 2 ? `LAP ${state.player.lap}/3` : 'GO! GO! GO!';
     state.bannerUntil = state.time + 99;
   } else if (name === 'items') {
     state.phase = PHASE.RACING;
-    state.time = 47.3;
+    state.time = 24.6;
     // The pack funnels into the gift-box row at 42% of the lap; you arrive boosting,
     // bubble up, with a firecracker already away and ink on the road behind.
+    // Player first in this list, then the rivals in road order.
     const spots = [
-      [0.398, -30, 430], [0.404, 38, 415], [0.392, 6, 405], [0.386, -48, 420],
-      [0.380, 44, 398], [0.374, -8, 410], [0.368, 30, 392], [0.362, -40, 400],
+      [0.396, -26, 452], [0.406, 36, 418], [0.388, 30, 410], [0.380, -44, 416],
+      [0.371, 8, 402], [0.362, -18, 408], [0.353, 44, 396], [0.344, -38, 400],
     ];
-    state.karts.forEach((kart, i) => place(state, kart, ...spots[i], 2));
+    const roadOrder = [state.player, ...state.karts.filter((k) => !k.player)];
+    roadOrder.forEach((kart, i) => place(state, kart, ...spots[i], 2));
     const p = state.player;
     p.boost = 1.6;
     p.shield = 6;
     p.item = 'chili';
-    p.bestLap = 44.8;
-    p.lapStart = 2.5;
+    p.bestLap = 20.7;
+    p.lapStart = 3.9;
     const ahead = state.karts[1];
     state.crackers.push({
       x: p.x + Math.cos(p.angle) * 120, y: p.y + Math.sin(p.angle) * 120,
@@ -73,14 +82,16 @@ export function stageShot(name, state) {
     state.bannerUntil = state.time + 99;
   } else if (name === 'finish') {
     state.phase = PHASE.RACING;
-    state.time = 131.6;
+    state.time = 61.8;
     // Final lap, home straight: you lead the pack to the chequered line and cross first.
-    const gaps = [0.986, 0.972, 0.966, 0.958, 0.949, 0.940, 0.931, 0.922];
+    // Player first in this list, then the rivals in road order behind.
+    const gaps = [0.986, 0.970, 0.963, 0.954, 0.945, 0.936, 0.927, 0.918];
     const lanes = [-24, 34, -44, 12, -8, 46, -34, 22];
-    state.karts.forEach((kart, i) => {
+    const roadOrder = [state.player, ...state.karts.filter((k) => !k.player)];
+    roadOrder.forEach((kart, i) => {
       place(state, kart, gaps[i], lanes[i], 428 - i * 7, 3);
-      kart.bestLap = 42.9 + i * 0.8;
-      kart.lapStart = 89.4 + i * 0.7;
+      kart.bestLap = 20.4 + i * 0.5;
+      kart.lapStart = 41.5 + i * 0.5;
     });
     state.player.boost = 1.1;
     updatePlaces(state);

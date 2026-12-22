@@ -124,7 +124,7 @@ function aiInput(state, kart, dt) {
   const cornerSpeed = KART.topSpeed * kart.skill * (1 + band) * (1 - Math.min(0.52, bend * 0.85));
   const throttle = kart.speed < cornerSpeed ? 1 : 0;
   const brake = kart.speed > cornerSpeed + 95 ? 0.8 : 0;
-  if (kart.item && state.time >= kart.aiUseAt) useItem(state, kart, state._events);
+  if (!kart.player && kart.item && state.time >= kart.aiUseAt) useItem(state, kart, state._events);
   return {
     steer: Math.max(-1, Math.min(1, diff * 2.4)),
     throttle, brake,

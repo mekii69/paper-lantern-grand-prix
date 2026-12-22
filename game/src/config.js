@@ -7,9 +7,9 @@ export const TRACK = {
   // Centreline control points of the Lantern Market circuit (closed loop, Catmull-Rom).
   // The start/finish straight is the long bottom run; the hairpin bites at the top left.
   points: [
-    [420, 1230], [920, 1280], [1420, 1220], [1830, 1060], [2060, 760],
-    [1880, 470], [1520, 560], [1210, 350], [860, 460], [560, 300],
-    [310, 540], [260, 910],
+    [950, 1680], [1600, 1680], [2200, 1520], [2660, 1100], [2560, 640],
+    [2050, 760], [1630, 470], [1160, 620], [760, 400], [420, 730],
+    [360, 1230], [520, 1590],
   ],
   samples: 720,            // centreline samples the whole game measures progress against
 };

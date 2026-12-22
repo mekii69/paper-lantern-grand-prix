@@ -131,9 +131,16 @@ function drawScenery(ctx, time) {
     ctx.fillStyle = '#2b2118';
     ctx.fillRect(lamp.x - 2, lamp.y - 2, 4, 16);
     ctx.fillStyle = `hsl(${lamp.hue} 92% 66%)`;
-    ctx.beginPath(); ctx.ellipse(lamp.x, lamp.y - 8, 9, 12, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,240,0.9)';
-    ctx.beginPath(); ctx.ellipse(lamp.x, lamp.y - 8, 4, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(lamp.x, lamp.y - 10, 12, 16, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,40,10,0.65)';
+    ctx.lineWidth = 1.6;
+    for (const rib of [-7, 0, 7]) {
+      ctx.beginPath();
+      ctx.ellipse(lamp.x, lamp.y - 10, Math.max(2, 12 - Math.abs(rib) * 1.1), 16, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255,255,240,0.92)';
+    ctx.beginPath(); ctx.ellipse(lamp.x, lamp.y - 10, 5, 8, 0, 0, Math.PI * 2); ctx.fill();
   }
 }
 
@@ -262,9 +269,9 @@ function drawKart(ctx, kart, time) {
   ctx.lineWidth = 4;
   ctx.strokeStyle = 'rgba(8,20,24,0.8)';
   const label = kart.player ? 'YOU' : kart.name;
-  ctx.strokeText(label, kart.x, kart.y - 46);
+  ctx.strokeText(label, kart.x, kart.y - 41);
   ctx.fillStyle = kart.player ? '#ffcf3f' : '#fff8e6';
-  ctx.fillText(label, kart.x, kart.y - 46);
+  ctx.fillText(label, kart.x, kart.y - 41);
 }
 
 export function render(ctx, state, width, height) {

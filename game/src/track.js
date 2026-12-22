@@ -99,7 +99,7 @@ for (let i = 0; i < N; i += 18) {
 export const scenery = [];
 let guard = 0;
 while (scenery.length < 150 && guard++ < 4000) {
-  const x = 60 + rand() * 2280, y = 60 + rand() * 1420;
+  const x = 60 + rand() * 2860, y = 60 + rand() * 1860;
   let clear = true;
   for (let i = 0; i < N; i += 6) {
     const s = centreline[i];
